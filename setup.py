@@ -67,13 +67,14 @@ def get_cuda_bare_metal_version(cuda_dir):
         
         return raw_output, bare_metal_major, bare_metal_minor
 
-compute_capabilities = set([    
-    (5, 2), # Titan X
-    (6, 1), # GeForce 1000-series
-])
+compute_capabilities = set()
 
-compute_capabilities.add((7, 0))
 _, bare_metal_major, _ = get_cuda_bare_metal_version(CUDA_HOME)
+# CUDA 13 removed Maxwell, Pascal and Volta; nvcc rejects these architectures outright.
+if int(bare_metal_major) < 13:
+    compute_capabilities.add((5, 2)) # Titan X
+    compute_capabilities.add((6, 1)) # GeForce 1000-series
+    compute_capabilities.add((7, 0))
 if int(bare_metal_major) >= 11:
     compute_capabilities.add((8, 0))
     compute_capabilities.add((8, 6))
