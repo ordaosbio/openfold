@@ -27,6 +27,20 @@ COPY environment.yml /opt/openfold/environment.yml
 RUN mamba env update -n base --file /opt/openfold/environment.yml && mamba clean --all
 RUN export LD_LIBRARY_PATH=${CONDA_PREFIX}/lib:${LD_LIBRARY_PATH}
 
+# flash-attn is installed here rather than in environment.yml's pip block, and with
+# --no-build-isolation. PyPI publishes it as an sdist only, and that sdist has no
+# pyproject.toml, so its setup.py's `import torch` ran under pip's legacy no-isolation
+# path. Current pip always uses PEP 517 with an isolated build env, where the conda
+# pytorch is not importable, and the build dies with ModuleNotFoundError: No module
+# named 'torch'. Installing it after the environment exists is also what flash-attn's
+# own README prescribes.
+#
+# Pinned: the version was previously whatever PyPI served on the day, which is how this
+# broke without a commit. MAX_JOBS caps the nvcc compile's memory; the default spawns one
+# job per core and OOMs a CI runner.
+ARG FLASH_ATTN_VERSION=2.8.3.post2
+RUN MAX_JOBS=4 pip install --no-build-isolation "flash-attn==${FLASH_ATTN_VERSION}"
+
 COPY openfold /opt/openfold/openfold
 COPY scripts /opt/openfold/scripts
 COPY run_pretrained_openfold.py /opt/openfold/run_pretrained_openfold.py
